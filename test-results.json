@@ -1,0 +1,30 @@
+{
+  "tests_run": 10,
+  "tests_passed": 10,
+  "dataset_faqs": 36,
+  "dataset_categories": 9,
+  "threshold_percent": 18,
+  "examples": [
+    {
+      "query": "How can I get admission?",
+      "matched_question": "What is the admission process?",
+      "category": "Admissions",
+      "similarity_percent": 67.7,
+      "accepted": true
+    },
+    {
+      "query": "I want to submit my tuition payment. What should I do?",
+      "matched_question": "How can I pay my tuition fee?",
+      "category": "Fees",
+      "similarity_percent": 73.9,
+      "accepted": true
+    },
+    {
+      "query": "Who won the cricket match yesterday?",
+      "matched_question": "What is the admission process?",
+      "category": "Admissions",
+      "similarity_percent": 0.0,
+      "accepted": false
+    }
+  ]
+}

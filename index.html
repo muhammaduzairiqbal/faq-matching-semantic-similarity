@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAQ Matching with Semantic Similarity</title>
+<style>
+:root{
+  --ink:#102a43; --muted:#5b7186; --teal:#087f7a; --teal-dark:#05645f;
+  --blue:#1769aa; --sky:#e8f4f8; --mint:#e7f6f3; --line:#d7e5ec;
+  --card:#ffffff; --amber:#b7791f; --amber-bg:#fff6df; --red:#b42318;
+  --shadow:0 18px 45px rgba(16,42,67,.13); --radius:20px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(circle at 8% 0,#cdeee9 0,transparent 34%),radial-gradient(circle at 96% 8%,#d7eaff 0,transparent 32%),linear-gradient(145deg,#f4fafc,#eaf3f7);min-height:100vh}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+.shell{width:min(1440px,100%);margin:0 auto;padding:24px 28px 28px}
+header{display:flex;justify-content:space-between;gap:24px;align-items:flex-end;margin:2px 2px 18px}
+.eyebrow{letter-spacing:.16em;text-transform:uppercase;font-size:12px;font-weight:800;color:var(--teal)}
+h1{font-size:clamp(30px,4vw,48px);line-height:1.03;margin:6px 0 8px;letter-spacing:-.035em}
+.subtitle{margin:0;color:var(--muted);font-size:17px;max-width:760px;line-height:1.45}
+.stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.stat{background:rgba(255,255,255,.82);border:1px solid var(--line);border-radius:16px;padding:12px 16px;min-width:118px;box-shadow:0 8px 24px rgba(16,42,67,.06)}
+.stat strong{display:block;font-size:23px;line-height:1;color:var(--teal-dark)}
+.stat span{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(340px,.85fr);gap:20px;align-items:stretch}
+.panel{background:rgba(255,255,255,.94);border:1px solid rgba(190,214,226,.9);border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
+.chat-panel{display:flex;flex-direction:column;min-height:690px}
+.chat-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;background:linear-gradient(120deg,#075e63,#0b7f86 55%,#1769aa);color:white}
+.assistant-id{display:flex;align-items:center;gap:13px}
+.avatar{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);font-size:25px}
+.chat-head h2{margin:0;font-size:21px;letter-spacing:-.02em}
+.chat-head p{margin:3px 0 0;color:#d8f3f1;font-size:14px}
+.head-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.btn{border:0;border-radius:999px;padding:11px 17px;font-weight:800;transition:.18s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid rgba(23,105,170,.32);outline-offset:2px}
+.btn-light{background:white;color:#075e63}
+.btn-ghost{background:rgba(255,255,255,.14);color:white;border:1px solid rgba(255,255,255,.42)}
+.btn-primary{background:linear-gradient(120deg,var(--teal),var(--blue));color:white;box-shadow:0 10px 22px rgba(8,127,122,.25)}
+.btn-secondary{background:var(--sky);color:var(--blue);border:1px solid #c9dfec}
+.btn:disabled{opacity:.58;cursor:wait;transform:none}
+.samples{padding:16px 22px 4px}
+.samples-label{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:850;margin-bottom:9px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid #bcd9df;background:#f2fbfb;color:#075e63;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:700}
+.chip:hover{background:var(--mint);border-color:#82c8c2}
+.chat{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:16px;background:linear-gradient(rgba(232,244,248,.48),rgba(255,255,255,.2));scroll-behavior:smooth}
+.message-row{display:flex;gap:10px;align-items:flex-end;max-width:88%}
+.message-row.user{align-self:flex-end;flex-direction:row-reverse}
+.mini-avatar{flex:0 0 34px;width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:#dff3f1;color:var(--teal-dark);font-weight:900}
+.user .mini-avatar{background:#dceeff;color:var(--blue)}
+.bubble{padding:15px 17px;border-radius:19px;line-height:1.52;font-size:16px;box-shadow:0 7px 20px rgba(16,42,67,.07)}
+.assistant .bubble{background:white;border:1px solid var(--line);border-bottom-left-radius:6px}
+.user .bubble{background:linear-gradient(135deg,#0b7f86,#1769aa);color:white;border-bottom-right-radius:6px}
+.bubble p{margin:0}
+.bubble p+p{margin-top:9px}
+.match-meta{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 11px}
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:5px 9px;font-size:12px;font-weight:850;letter-spacing:.01em}
+.badge-score{background:var(--mint);color:var(--teal-dark);border:1px solid #a9ddd6}
+.badge-category{background:var(--sky);color:var(--blue);border:1px solid #bfd9ea}
+.badge-warning{background:var(--amber-bg);color:var(--amber);border:1px solid #efd28a}
+.matched-question{font-weight:850;color:var(--ink)}
+.answer{color:#29465e}
+.small-note{font-size:13px;color:var(--muted)}
+.typing{display:inline-flex;gap:5px;padding:4px 2px}
+.typing i{width:8px;height:8px;border-radius:50%;background:#7fb8b4;animation:pulse 1s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes pulse{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.composer{padding:16px 22px 20px;border-top:1px solid var(--line);background:white}
+.composer-row{display:flex;gap:11px;align-items:flex-end}
+textarea{flex:1;resize:none;min-height:56px;max-height:120px;border:1.5px solid #bfd4df;border-radius:17px;padding:15px 16px;color:var(--ink);background:#fbfdff;line-height:1.4}
+textarea::placeholder{color:#8296a7}
+.send{height:56px;padding-inline:23px}
+.validation{display:none;margin:10px 2px 0;color:var(--red);font-weight:750;font-size:14px}
+.validation.show{display:block}
+.composer-hint{margin:9px 2px 0;color:var(--muted);font-size:13px}
+.insight-panel{display:flex;flex-direction:column;min-height:690px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#eef6f8;border-bottom:1px solid var(--line)}
+.tab{border:0;background:transparent;padding:17px 8px;font-weight:850;color:var(--muted);border-bottom:3px solid transparent}
+.tab.active{background:white;color:var(--teal-dark);border-bottom-color:var(--teal)}
+.tab-page{display:none;padding:22px;overflow-y:auto}
+.tab-page.active{display:block}
+.tab-page h2{margin:0 0 7px;font-size:22px;letter-spacing:-.025em}
+.tab-page .intro{color:var(--muted);line-height:1.5;margin:0 0 18px}
+.empty-state{border:1.5px dashed #b9d2dc;background:#f7fbfc;border-radius:18px;padding:22px;color:var(--muted);line-height:1.55;text-align:center}
+.rank-card{border:1px solid var(--line);border-radius:17px;padding:16px;margin-bottom:12px;background:white}
+.rank-card.best{border-color:#7fc9c1;background:linear-gradient(145deg,#f2fbf9,#fff);box-shadow:0 10px 24px rgba(8,127,122,.1)}
+.rank-top{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.rank-label{font-size:12px;text-transform:uppercase;letter-spacing:.1em;font-weight:900;color:var(--muted)}
+.rank-score{font-size:24px;font-weight:950;color:var(--teal-dark);white-space:nowrap}
+.rank-question{font-weight:850;line-height:1.42;margin:7px 0 5px}
+.rank-category{color:var(--blue);font-size:13px;font-weight:800}
+.meter{height:9px;background:#e3edf2;border-radius:999px;overflow:hidden;margin-top:13px}
+.meter span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--teal),var(--blue))}
+.threshold-note{background:var(--amber-bg);border:1px solid #efd28a;color:#6f5312;border-radius:15px;padding:13px 15px;line-height:1.5;font-size:14px}
+.method-step{display:grid;grid-template-columns:38px 1fr;gap:12px;margin:0 0 17px}
+.step-number{width:38px;height:38px;border-radius:13px;background:var(--mint);color:var(--teal-dark);display:grid;place-items:center;font-weight:950}
+.method-step h3{margin:1px 0 4px;font-size:16px}
+.method-step p{margin:0;color:var(--muted);line-height:1.5}
+.formula{background:#102a43;color:#e8f6f5;border-radius:16px;padding:16px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;line-height:1.55;font-size:14px;overflow-x:auto}
+.term-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.term{background:#eef6f8;border:1px solid var(--line);color:#31536c;border-radius:999px;padding:5px 9px;font-size:13px;font-weight:750}
+.voice-button{height:56px;min-width:112px}
+.voice-button.listening{background:#b42318;color:white;border-color:#b42318;animation:voicePulse 1.1s infinite}
+@keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 rgba(180,35,24,.28)}50%{box-shadow:0 0 0 9px rgba(180,35,24,0)}}
+.voice-status{display:none;margin:10px 2px 0;font-weight:750;font-size:14px;color:var(--teal-dark)}
+.voice-status.show{display:block}.voice-status.error{color:var(--red)}
+.admin-note{background:var(--amber-bg);border:1px solid #efd28a;color:#6f5312;border-radius:15px;padding:13px 15px;line-height:1.5;font-size:14px;margin-bottom:16px}
+.admin-form{display:grid;gap:12px;margin-bottom:18px}
+.admin-form label{font-size:13px;font-weight:850;color:#31536c}
+.admin-form input,.admin-form textarea{width:100%;margin-top:6px;border:1.5px solid #bfd4df;border-radius:13px;padding:11px 12px;background:#fbfdff;color:var(--ink)}
+.admin-form textarea{min-height:82px;resize:vertical}
+.admin-actions{display:flex;flex-wrap:wrap;gap:8px}
+.admin-actions .btn{padding:10px 14px}
+.admin-status{display:none;border-radius:13px;padding:11px 13px;font-weight:750;line-height:1.45}
+.admin-status.show{display:block}.admin-status.success{background:var(--mint);color:var(--teal-dark);border:1px solid #a9ddd6}
+.admin-status.error{background:#fff1f0;color:var(--red);border:1px solid #f2b8b2}
+.custom-card{border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:10px;background:#fbfdff}
+.custom-card strong{display:block;line-height:1.42}.custom-card p{color:var(--muted);line-height:1.45;margin:7px 0}
+.custom-meta{font-size:12px;color:var(--blue);font-weight:850;text-transform:uppercase;letter-spacing:.06em}
+.mini-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.mini-actions button{border:1px solid #bfd4df;background:white;border-radius:999px;padding:7px 11px;font-weight:800;color:#31536c}
+.mini-actions button.danger{color:var(--red);border-color:#efb3ad}
+.search-box{width:100%;border:1.5px solid #bfd4df;border-radius:14px;padding:12px 14px;margin-bottom:13px}
+.faq-item{width:100%;text-align:left;border:1px solid var(--line);background:white;border-radius:15px;padding:13px 14px;margin-bottom:9px;color:var(--ink)}
+.faq-item:hover{border-color:#82c8c2;background:#f5fbfb}
+.faq-item strong{display:block;line-height:1.4}
+.faq-item span{font-size:12px;color:var(--blue);font-weight:850;text-transform:uppercase;letter-spacing:.06em}
+footer{color:var(--muted);font-size:13px;line-height:1.5;margin:16px 4px 0;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+@media(max-width:980px){
+  header{align-items:flex-start;flex-direction:column}.stats{justify-content:flex-start}
+  .layout{grid-template-columns:1fr}.chat-panel{min-height:650px}.insight-panel{min-height:520px}
+}
+@media(max-width:620px){
+  .shell{padding:16px 12px 20px}.chat-head{align-items:flex-start;flex-direction:column}.head-actions{justify-content:flex-start}
+  .message-row{max-width:96%}.composer-row{flex-direction:column;align-items:stretch}.send{width:100%}
+  .samples,.chat,.composer{padding-left:15px;padding-right:15px}.stat{min-width:96px;flex:1}
+}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header>
+    <div>
+      <div class="eyebrow">Natural Language Processing · Final Project</div>
+      <h1>FAQ Matching with Semantic Similarity</h1>
+      <p class="subtitle">Ask by typing or voice. The chatbot finds the closest stored FAQ, explains the match, and returns its answer. An admin panel can add new FAQs instantly.</p>
+    </div>
+    <section class="stats" aria-label="Project summary">
+      <div class="stat"><strong id="faqCount">36</strong><span>Demo FAQs</span></div>
+      <div class="stat"><strong id="categoryCount">9</strong><span>Categories</span></div>
+      <div class="stat"><strong>18%</strong><span>Threshold</span></div>
+    </section>
+  </header>
+
+  <section class="layout">
+    <article class="panel chat-panel" aria-label="University FAQ chatbot">
+      <div class="chat-head">
+        <div class="assistant-id">
+          <div class="avatar" aria-hidden="true">🎓</div>
+          <div>
+            <h2>University FAQ Assistant</h2>
+            <p>Chatbot demo · Typed matching works offline · Voice depends on browser support</p>
+          </div>
+        </div>
+        <div class="head-actions">
+          <button class="btn btn-light" id="demoButton" type="button">▶ One-click demo</button>
+          <button class="btn btn-ghost" id="clearButton" type="button">Clear chat</button>
+        </div>
+      </div>
+
+      <div class="samples">
+        <div class="samples-label">Try a sample question</div>
+        <div class="chips" id="sampleChips"></div>
+      </div>
+
+      <div class="chat" id="chat" aria-live="polite" aria-label="Chat messages"></div>
+
+      <form class="composer" id="chatForm">
+        <div class="composer-row">
+          <textarea id="questionInput" rows="2" placeholder="Type your question here… e.g. How can I get admission?" aria-label="Type your question"></textarea>
+          <button class="btn btn-secondary voice-button" id="voiceButton" type="button" aria-pressed="false">🎙 Voice</button>
+          <button class="btn btn-primary send" id="sendButton" type="submit">Send ➜</button>
+        </div>
+        <p class="validation" id="validation" role="alert">Please type a question first.</p>
+        <p class="voice-status" id="voiceStatus" role="status" aria-live="polite"></p>
+        <p class="composer-hint">Press Enter to send · Shift + Enter for a new line · Typed input is always available if voice is unsupported</p>
+      </form>
+    </article>
+
+    <aside class="panel insight-panel" aria-label="Match details">
+      <nav class="tabs" aria-label="Insight tabs">
+        <button class="tab active" type="button" data-tab="matches">Matches</button>
+        <button class="tab" type="button" data-tab="method">Method</button>
+        <button class="tab" type="button" data-tab="bank">FAQ bank</button>
+        <button class="tab" type="button" data-tab="admin">Admin</button>
+      </nav>
+
+      <section class="tab-page active" id="tab-matches">
+        <h2>Why this answer?</h2>
+        <p class="intro">The three closest FAQs are ranked by TF-IDF cosine similarity. Only a best score of at least 18% is accepted.</p>
+        <div id="matchDetails">
+          <div class="empty-state">Ask a question in the chat.<br>The ranked FAQ matches and similarity scores will appear here.</div>
+        </div>
+      </section>
+
+      <section class="tab-page" id="tab-method">
+        <h2>How the matching works</h2>
+        <p class="intro">A lightweight NLP pipeline designed for a reliable classroom demo without internet or a large model download.</p>
+        <div class="method-step"><div class="step-number">1</div><div><h3>Clean the question</h3><p>Lowercase the text, remove punctuation and common stop words, then apply simple stemming.</p></div></div>
+        <div class="method-step"><div class="step-number">2</div><div><h3>Expand meaning</h3><p>Related words share a concept: apply/admission, tuition/fee, dormitory/hostel and issue/borrow.</p></div></div>
+        <div class="method-step"><div class="step-number">3</div><div><h3>Build TF-IDF vectors</h3><p>Important, uncommon words receive more weight than words appearing in many FAQs.</p></div></div>
+        <div class="method-step"><div class="step-number">4</div><div><h3>Rank with cosine similarity</h3><p>The angle between the question vector and each FAQ vector produces a similarity percentage.</p></div></div>
+        <div class="method-step"><div class="step-number">5</div><div><h3>Apply a safety threshold</h3><p>If every score is below 18%, the chatbot says it does not know instead of guessing.</p></div></div>
+        <div class="formula">similarity(A, B) = (A · B) / (||A|| × ||B||)</div>
+        <h3 style="margin:20px 0 4px">Matched terms from the latest question</h3>
+        <div class="term-list" id="matchedTerms"><span class="term">Ask a question to see terms</span></div>
+        <p class="small-note" style="margin-top:16px">Honest scope: this is semantic-style matching using concepts and TF-IDF, not a large neural embedding model.</p>
+      </section>
+
+      <section class="tab-page" id="tab-bank">
+        <h2>FAQ bank</h2>
+        <p class="intro">Browse the built-in sample/demo dataset. Select any FAQ to send it through the chatbot.</p>
+        <input class="search-box" id="faqSearch" type="search" placeholder="Search FAQs or categories…" aria-label="Search FAQ bank">
+        <div id="faqBank"></div>
+      </section>
+
+      <section class="tab-page" id="tab-admin">
+        <h2>Admin control panel</h2>
+        <p class="intro">Add university FAQs and they become searchable in the chatbot immediately, without reloading the page.</p>
+        <div class="admin-note"><strong>Local demo admin panel:</strong> changes are saved only in this browser with localStorage. This is not real authentication or server-side security.</div>
+        <form class="admin-form" id="adminForm" novalidate>
+          <label>Category *
+            <input id="adminCategory" list="categoryList" placeholder="e.g. Student Affairs" autocomplete="off">
+            <datalist id="categoryList"></datalist>
+          </label>
+          <label>Question *
+            <input id="adminQuestion" placeholder="e.g. Where is the student affairs office?" autocomplete="off">
+          </label>
+          <label>Answer *
+            <textarea id="adminAnswer" placeholder="Write the official answer students should receive…"></textarea>
+          </label>
+          <label>Keywords <span style="font-weight:650;color:var(--muted)">(optional, comma-separated)</span>
+            <input id="adminKeywords" placeholder="student support, help desk, affairs office" autocomplete="off">
+          </label>
+          <div class="admin-status" id="adminStatus" role="status" aria-live="polite"></div>
+          <div class="admin-actions">
+            <button class="btn btn-primary" id="adminSaveButton" type="submit">＋ Add FAQ</button>
+            <button class="btn btn-secondary" id="adminCancelButton" type="button" hidden>Cancel edit</button>
+          </div>
+        </form>
+        <h3 style="margin:20px 0 10px">Locally added FAQs</h3>
+        <div id="customFAQList"></div>
+        <h3 style="margin:20px 0 10px">Data controls</h3>
+        <div class="admin-actions">
+          <button class="btn btn-secondary" id="exportButton" type="button">Export JSON</button>
+          <button class="btn btn-secondary" id="importButton" type="button">Import JSON</button>
+          <button class="btn btn-secondary" id="resetDataButton" type="button">Reset demo data</button>
+          <input id="importFile" type="file" accept="application/json,.json" hidden>
+        </div>
+        <p class="small-note">Export/import applies to locally added FAQs. Reset removes local additions and restores the 36 sample/demo FAQs.</p>
+      </section>
+    </aside>
+  </section>
+
+  <footer>
+    <span>Typed FAQ matching is offline · Voice recognition depends on the browser/service · Admin data stays in this browser</span>
+    <span>Dataset: sample/demo university FAQs — replace with verified institutional answers before real use.</span>
+  </footer>
+</main>
+
+<script>
+"use strict";
+const BASE_FAQ_DATA = [{"answer":"Complete the online application, upload the required documents, pay the application fee if applicable, and wait for the merit list or admission confirmation from the university.","category":"Admissions","id":1,"keywords":["apply","application","enrollment","join university","get admission"],"question":"What is the admission process?"},{"answer":"Eligibility depends on the selected program. Check the minimum marks, required subjects, and any entry-test requirement on the program page before applying.","category":"Admissions","id":2,"keywords":["eligible","qualification","marks required","criteria","who can apply"],"question":"What are the eligibility requirements for admission?"},{"answer":"Commonly required documents include academic certificates, result cards, CNIC or B-Form, photographs, and domicile where applicable. Always confirm the final list in the admission portal.","category":"Admissions","id":3,"keywords":["documents","certificates","papers","required files","admission documents"],"question":"Which documents are required for admission?"},{"answer":"Sign in to the admission portal with your application number to view your application status, merit position, and any pending document objections.","category":"Admissions","id":4,"keywords":["merit list","application status","selected","admission result","check status"],"question":"How can I check my admission status or merit list?"},{"answer":"Download the fee challan from the student portal and pay it through the bank or approved online payment channels shown on the challan before the due date.","category":"Fees","id":5,"keywords":["pay fees","tuition payment","fee payment","bank challan","submit fee"],"question":"How can I pay my tuition fee?"},{"answer":"Installment options depend on university policy and approval. Submit an installment request through the student portal or accounts office before the fee deadline.","category":"Fees","id":6,"keywords":["installments","partial payment","pay in parts","fee plan"],"question":"Can I pay my semester fee in installments?"},{"answer":"Open the student portal, go to the finance or fee section, select the current semester, and download or print the generated fee challan.","category":"Fees","id":7,"keywords":["fee slip","challan download","payment slip","print challan"],"question":"How do I download my fee challan?"},{"answer":"Refunds are processed according to the university refund policy and the date of withdrawal. Contact the accounts office with your admission and payment details for the applicable amount.","category":"Fees","id":8,"keywords":["refund","money back","withdraw admission","fee return"],"question":"What is the fee refund policy?"},{"answer":"The examination date sheet is published on the student portal and department notice board. Check your program, semester, and section carefully.","category":"Examinations","id":9,"keywords":["exam schedule","date sheet","paper dates","examination timetable"],"question":"Where can I see the examination date sheet?"},{"answer":"Download the roll number slip from the student portal after fee clearance and course registration. Contact the examination office if it is not visible.","category":"Examinations","id":10,"keywords":["admit card","exam slip","roll number","entry slip"],"question":"How can I get my roll number slip or admit card?"},{"answer":"Submit a rechecking application through the examination office or portal within the announced deadline and attach the required fee receipt if applicable.","category":"Examinations","id":11,"keywords":["rechecking","recheck paper","marks review","result objection"],"question":"How do I apply for paper rechecking?"},{"answer":"Inform your department and the examination office as soon as possible with a valid reason and supporting documents. A makeup examination depends on university policy and approval.","category":"Examinations","id":12,"keywords":["missed exam","absent in paper","makeup exam","could not attempt"],"question":"What should I do if I miss an examination?"},{"answer":"Submit the hostel application through the student portal or hostel office, attach the required documents, and wait for room allotment confirmation.","category":"Hostel","id":13,"keywords":["hostel accommodation","dormitory room","apply hostel","room allotment","residence"],"question":"How can I apply for a hostel room?"},{"answer":"Rooms are allotted according to availability, distance from home, semester, and university hostel policy. The hostel office publishes the allotment list.","category":"Hostel","id":14,"keywords":["room allocation","hostel seat","allotment list","get room"],"question":"How are hostel rooms allotted?"},{"answer":"The hostel mess provides scheduled meals according to the published menu. Meal charges and timings are confirmed by the hostel administration.","category":"Hostel","id":15,"keywords":["mess food","hostel meals","dining","food facility"],"question":"What facilities are available in the hostel mess?"},{"answer":"Visitors and overnight leave must follow hostel security rules and prior approval procedures. Ask the hostel warden for the current visitor and leave timings.","category":"Hostel","id":16,"keywords":["visitor rules","hostel leave","warden permission","guest policy"],"question":"What are the hostel rules for visitors and leave?"},{"answer":"Search the library catalogue, take the book and your student card to the circulation desk, and get the book issued for the allowed loan period.","category":"Library","id":17,"keywords":["issue book","borrow books","library book","take book"],"question":"How can I borrow a book from the library?"},{"answer":"Visit the library with your student card and enrollment details. The library staff will activate your membership and explain the borrowing limit.","category":"Library","id":18,"keywords":["library card","membership","join library","activate library"],"question":"How do I get a library membership card?"},{"answer":"Return the book at the circulation desk before the due date. Renewal is possible if another student has not reserved the same book.","category":"Library","id":19,"keywords":["renew book","return book","late book","due date","extend loan"],"question":"How can I renew or return a library book?"},{"answer":"Use your student account to open the digital library portal, then search e-books, journals, and research databases available through the university.","category":"Library","id":20,"keywords":["ebooks","online journals","digital resources","research articles","database"],"question":"How can I access digital library resources?"},{"answer":"Student bus routes and stops are published by the transport office. Select the route nearest to your home and confirm the stop before applying for a pass.","category":"Transport","id":21,"keywords":["bus route","transport route","shuttle stops","university bus"],"question":"What bus routes are available for students?"},{"answer":"Apply through the transport office or student portal, select your route, pay the transport charges, and collect the pass after verification.","category":"Transport","id":22,"keywords":["bus pass","transport card","route pass","apply transport"],"question":"How can I get a student transport pass?"},{"answer":"Bus departure and return timings are announced by the transport office for each route. Check the latest schedule because timings can change during examinations and holidays.","category":"Transport","id":23,"keywords":["bus timing","shuttle schedule","departure time","transport timetable"],"question":"What are the university bus timings?"},{"answer":"Transport charges depend on the selected route and semester policy. The transport office or student portal shows the current amount before payment.","category":"Transport","id":24,"keywords":["bus fee","transport charges","route cost","shuttle fee"],"question":"How much is the student transport fee?"},{"answer":"Merit scholarships are usually awarded from academic results according to university policy. Check the scholarship notice and submit the form before the deadline if an application is required.","category":"Scholarships","id":25,"keywords":["merit scholarship","academic scholarship","position holder","scholarship apply"],"question":"How can I apply for a merit scholarship?"},{"answer":"Need-based financial assistance may be available after document verification and committee review. Visit the financial aid office for the current application process.","category":"Scholarships","id":26,"keywords":["financial aid","need based scholarship","fee concession","discount","support"],"question":"Is financial aid available for needy students?"},{"answer":"Documents may include result cards, income proof, CNIC copies, fee challan, and a completed scholarship form. Confirm the exact checklist with the scholarship office.","category":"Scholarships","id":27,"keywords":["scholarship documents","income proof","required papers scholarship","financial aid documents"],"question":"Which documents are needed for a scholarship application?"},{"answer":"Renewal normally depends on maintaining the required CGPA, attendance, and discipline record. The scholarship office reviews eligible students each semester.","category":"Scholarships","id":28,"keywords":["renew scholarship","continue scholarship","cgpa requirement","scholarship renewal"],"question":"How is a scholarship renewed in the next semester?"},{"answer":"Use the forgot-password option on the student portal. If you cannot recover the account, visit the IT help desk with your student card for verification.","category":"IT Help Desk","id":29,"keywords":["forgot password","portal login","reset password","account recovery"],"question":"How can I reset my student portal password?"},{"answer":"Select the official student Wi-Fi network and sign in with your university account. If access fails, report your student ID and device details to the IT help desk.","category":"IT Help Desk","id":30,"keywords":["wifi","internet access","network login","connect internet"],"question":"How do I connect to university Wi-Fi?"},{"answer":"Confirm your username and password, clear the browser cache, and try again. If the problem continues, ask the IT help desk to check your LMS enrollment and account status.","category":"IT Help Desk","id":31,"keywords":["lms login","learning portal","cannot sign in","online classes account"],"question":"Why can I not log in to the LMS?"},{"answer":"Open the student email activation link from the portal and sign in with your student ID. Contact IT support if the account is locked or not created.","category":"IT Help Desk","id":32,"keywords":["student email","university email","activate email","official email"],"question":"How do I activate my student email account?"},{"answer":"Select your courses in the student portal during the registration period, confirm the timetable, and submit the registration before the deadline.","category":"Academics","id":33,"keywords":["course registration","semester enrollment","register subjects","select courses"],"question":"How do I register for semester courses?"},{"answer":"Submit an add/drop request in the student portal during the announced period. Department approval may be required after the regular deadline.","category":"Academics","id":34,"keywords":["add course","drop subject","change course","withdraw course"],"question":"How can I add or drop a course?"},{"answer":"Apply through the examination or registrar office, clear outstanding dues, and collect the transcript after verification and processing.","category":"Academics","id":35,"keywords":["transcript","result document","academic record","degree transcript"],"question":"How can I get my official transcript?"},{"answer":"Students below the required attendance may not be allowed to sit in the examination. Contact your teacher and department immediately to review your attendance record.","category":"Academics","id":36,"keywords":["short attendance","attendance shortage","absent classes","attendance percentage"],"question":"What happens if my attendance is short?"}];
+const THRESHOLD = 0.18;
+const STOP_WORDS = new Set("a an and are as at be by can could do does for from get give how i if in is it me my of on or please should tell the there this to want what when where which who why will with you your".split(" "));
+const CONCEPTS = {
+  admission:["admission","admit","admitted","apply","application","enroll","enrollment","join","joining"],
+  fee:["fee","fees","tuition","payment","pay","paid","charges","cost","challan"],
+  deadline:["deadline","due","last","date"],
+  exam:["exam","examination","paper","test"],
+  hostel:["hostel","dormitory","accommodation","residence","room"],
+  library:["library","book","books","borrow","issue","issued"],
+  transport:["transport","bus","shuttle","route"],
+  scholarship:["scholarship","financial","aid","concession","discount","merit"],
+  password:["password","login","sign","account","portal"],
+  wifi:["wifi","internet","network"],
+  document:["document","documents","certificate","certificates","papers","files"],
+  course:["course","courses","subject","subjects","class","classes"],
+  result:["result","marks","grade","grades","transcript"],
+  schedule:["schedule","timetable","timing","timings","time"]
+};
+const WORD_TO_CONCEPT = {};
+Object.entries(CONCEPTS).forEach(([concept, words]) => words.forEach(word => WORD_TO_CONCEPT[word] = concept));
+
+function stem(word){
+  if(word.length > 5 && word.endsWith("ies")) return word.slice(0,-3) + "y";
+  for(const suffix of ["ing","edly","ed","es","s"]){
+    if(word.length > suffix.length + 3 && word.endsWith(suffix)) return word.slice(0,-suffix.length);
+  }
+  return word;
+}
+function tokenize(text){
+  const words = text.toLowerCase().replace(/wi-fi/g,"wifi").match(/[a-z0-9]+/g) || [];
+  const tokens = [];
+  for(const raw of words){
+    if(STOP_WORDS.has(raw)) continue;
+    const word = stem(raw);
+    if(STOP_WORDS.has(word)) continue;
+    tokens.push(word);
+    const concept = WORD_TO_CONCEPT[raw] || WORD_TO_CONCEPT[word];
+    if(concept) tokens.push("concept:" + concept);
+  }
+  return tokens;
+}
+function counts(tokens){
+  const map = new Map();
+  tokens.forEach(token => map.set(token,(map.get(token)||0)+1));
+  return map;
+}
+const CUSTOM_STORAGE_KEY = "faq-matching-custom-faqs-v1";
+function loadCustomFAQs(){
+  try{
+    const parsed = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) || "[]");
+    if(!Array.isArray(parsed)) return [];
+    return parsed.filter(item=>item && item.category && item.question && item.answer).map((item,index)=>({
+      id: item.id || `custom-${Date.now()}-${index}`,
+      category:String(item.category), question:String(item.question), answer:String(item.answer),
+      keywords:Array.isArray(item.keywords) ? item.keywords.map(String) : [], custom:true
+    }));
+  }catch(error){ return []; }
+}
+let customFAQs = loadCustomFAQs();
+let FAQ_DATA = [...BASE_FAQ_DATA, ...customFAQs];
+let documents = [];
+let idf = new Map();
+let documentVectors = [];
+function rebuildSearchIndex(){
+  FAQ_DATA = [...BASE_FAQ_DATA, ...customFAQs];
+  documents = FAQ_DATA.map(faq => tokenize([faq.question,faq.question,faq.category,...(faq.keywords||[])].join(" ")));
+  const documentFrequency = new Map();
+  documents.forEach(tokens => new Set(tokens).forEach(token => documentFrequency.set(token,(documentFrequency.get(token)||0)+1)));
+  idf = new Map();
+  documentFrequency.forEach((frequency, term) => idf.set(term, Math.log((1+FAQ_DATA.length)/(1+frequency))+1));
+  documentVectors = documents.map(vectorize);
+}
+function vectorize(tokens){
+  const vector = new Map();
+  counts(tokens).forEach((count, term) => {
+    const weight = (1 + Math.log(count)) * (idf.get(term) || Math.log(1+FAQ_DATA.length)+1);
+    vector.set(term, weight);
+  });
+  const norm = Math.sqrt([...vector.values()].reduce((sum,value)=>sum+value*value,0));
+  if(norm) vector.forEach((value,term)=>vector.set(term,value/norm));
+  return vector;
+}
+rebuildSearchIndex();
+function cosine(left,right){
+  let total = 0;
+  const [smaller,larger] = left.size <= right.size ? [left,right] : [right,left];
+  smaller.forEach((value,term)=>{ total += value * (larger.get(term)||0); });
+  return total;
+}
+function searchFAQs(query, topK=3){
+  const queryTokens = tokenize(query);
+  if(!query.trim() || !queryTokens.length) throw new Error("Please type a question with meaningful words.");
+  const queryVector = vectorize(queryTokens);
+  const queryTerms = new Set(queryTokens);
+  return FAQ_DATA.map((faq,index)=>{
+    const shared = [...queryTerms].filter(term=>documents[index].includes(term)).sort();
+    const matchedTerms = [...new Set(shared.map(term=>term.replace("concept:","")))];
+    return {faq, score:cosine(queryVector,documentVectors[index]), matchedTerms};
+  }).sort((a,b)=>b.score-a.score || String(a.faq.id).localeCompare(String(b.faq.id))).slice(0,topK);
+}
+
+const chat = document.querySelector("#chat");
+const input = document.querySelector("#questionInput");
+const validation = document.querySelector("#validation");
+const matchDetails = document.querySelector("#matchDetails");
+const matchedTermsBox = document.querySelector("#matchedTerms");
+const demoButton = document.querySelector("#demoButton");
+const sendButton = document.querySelector("#sendButton");
+let demoRunning = false;
+
+function escapeHtml(value){
+  return String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+}
+function scrollChat(){ requestAnimationFrame(()=>{ chat.scrollTop = chat.scrollHeight; }); }
+function addMessage(role, html){
+  const row = document.createElement("div");
+  row.className = "message-row " + role;
+  row.innerHTML = `<div class="mini-avatar" aria-hidden="true">${role === "user" ? "You" : "🎓"}</div><div class="bubble">${html}</div>`;
+  chat.appendChild(row);
+  scrollChat();
+  return row;
+}
+function addUserMessage(text){ return addMessage("user", `<p>${escapeHtml(text)}</p>`); }
+function confidenceLabel(score){
+  if(score >= .55) return "High confidence";
+  if(score >= .32) return "Medium confidence";
+  return "Low confidence";
+}
+function addAssistantMatch(match){
+  const percent = (match.score*100).toFixed(1);
+  return addMessage("assistant", `
+    <div class="match-meta">
+      <span class="badge badge-score">✓ ${percent}% similarity</span>
+      <span class="badge badge-category">${escapeHtml(match.faq.category)}</span>
+      <span class="badge badge-category">${confidenceLabel(match.score)}</span>
+    </div>
+    <p class="matched-question">Matched FAQ: ${escapeHtml(match.faq.question)}</p>
+    <p class="answer">${escapeHtml(match.faq.answer)}</p>
+    <p class="small-note">Matched terms: ${escapeHtml(match.matchedTerms.join(", ") || "concept overlap")}</p>`);
+}
+function addAssistantNoMatch(best){
+  const percent = best ? (best.score*100).toFixed(1) : "0.0";
+  return addMessage("assistant", `
+    <div class="match-meta"><span class="badge badge-warning">No confident match · closest ${percent}%</span></div>
+    <p class="matched-question">Sorry, I could not find a matching university FAQ.</p>
+    <p class="answer">Please rephrase the question or contact the relevant university office. The chatbot does not guess when similarity is below the 18% threshold.</p>`);
+}
+function renderMatches(matches){
+  const accepted = matches[0] && matches[0].score >= THRESHOLD;
+  matchDetails.innerHTML = matches.map((match,index)=>{
+    const percent = (match.score*100).toFixed(1);
+    return `<article class="rank-card ${index===0 && accepted ? "best" : ""}">
+      <div class="rank-top"><div><div class="rank-label">Rank ${index+1}${index===0 ? (accepted ? " · Selected answer" : " · Below threshold") : ""}</div>
+      <div class="rank-question">${escapeHtml(match.faq.question)}</div>
+      <div class="rank-category">${escapeHtml(match.faq.category)}</div></div>
+      <div class="rank-score">${percent}%</div></div>
+      <div class="meter" aria-label="${percent}% similarity"><span style="width:${Math.min(100,Math.max(0,percent))}%"></span></div>
+    </article>`;
+  }).join("") + (accepted ? "" : `<div class="threshold-note"><strong>Safety threshold applied:</strong> the closest FAQ is below 18%, so no answer was selected.</div>`);
+  const terms = matches[0]?.matchedTerms || [];
+  matchedTermsBox.innerHTML = terms.length ? terms.map(term=>`<span class="term">${escapeHtml(term)}</span>`).join("") : `<span class="term">No shared terms</span>`;
+}
+function resetChat(){
+  chat.innerHTML = "";
+  addMessage("assistant", `<p><strong>Hello! I am the University FAQ Assistant.</strong></p><p>Ask about admissions, fees, examinations, hostel, library, transport, scholarships, IT support, or academics. You can use your own words.</p>`);
+  matchDetails.innerHTML = `<div class="empty-state">Ask a question in the chat.<br>The ranked FAQ matches and similarity scores will appear here.</div>`;
+  matchedTermsBox.innerHTML = `<span class="term">Ask a question to see terms</span>`;
+  validation.classList.remove("show");
+}
+function answerQuestion(query, options={}){
+  const clean = query.trim();
+  if(!clean){
+    validation.textContent = "Please type a question first.";
+    validation.classList.add("show");
+    input.focus();
+    return null;
+  }
+  validation.classList.remove("show");
+  addUserMessage(clean);
+  let matches;
+  try{ matches = searchFAQs(clean,3); }
+  catch(error){
+    validation.textContent = error.message;
+    validation.classList.add("show");
+    return null;
+  }
+  renderMatches(matches);
+  if(matches[0].score >= THRESHOLD) addAssistantMatch(matches[0]);
+  else addAssistantNoMatch(matches[0]);
+  if(options.focus !== false) input.focus();
+  return matches;
+}
+function wait(milliseconds){ return new Promise(resolve=>setTimeout(resolve,milliseconds)); }
+async function runDemo(){
+  if(demoRunning) return;
+  demoRunning = true;
+  demoButton.disabled = true;
+  sendButton.disabled = true;
+  demoButton.textContent = "Demo running…";
+  resetChat();
+  const steps = [
+    "How can I get admission?",
+    "I want to submit my tuition payment. What should I do?",
+    "Who won the cricket match yesterday?",
+    "Can I issue a library book for a few days?"
+  ];
+  for(const question of steps){
+    await wait(650);
+    const typing = addMessage("assistant", `<span class="typing" aria-label="Assistant is matching"><i></i><i></i><i></i></span>`);
+    await wait(550);
+    typing.remove();
+    answerQuestion(question,{focus:false});
+    await wait(1150);
+  }
+  addMessage("assistant", `<p><strong>Demo complete.</strong> The chatbot matched differently worded questions, ranked the top three FAQs, and safely rejected the unrelated cricket question.</p>`);
+  demoButton.disabled = false;
+  sendButton.disabled = false;
+  demoButton.textContent = "▶ One-click demo";
+  demoRunning = false;
+  input.focus();
+}
+
+const samples = [
+  "How can I get admission?",
+  "I want to submit my tuition payment",
+  "I need dormitory accommodation",
+  "Can I issue a book for a few days?",
+  "I forgot my portal password",
+  "Who won the cricket match yesterday?"
+];
+const chips = document.querySelector("#sampleChips");
+samples.forEach(sample=>{
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "chip";
+  button.textContent = sample;
+  button.addEventListener("click",()=>{ input.value=""; answerQuestion(sample); });
+  chips.appendChild(button);
+});
+
+function renderFAQBank(filter=""){
+  const bank = document.querySelector("#faqBank");
+  const needle = filter.trim().toLowerCase();
+  const visible = FAQ_DATA.filter(faq=>!needle || `${faq.category} ${faq.question}`.toLowerCase().includes(needle));
+  bank.innerHTML = visible.length ? "" : `<div class="empty-state">No FAQ matches that search.</div>`;
+  visible.forEach(faq=>{
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "faq-item";
+    button.innerHTML = `<span>${escapeHtml(faq.category)}${faq.custom ? " · Added in Admin" : ""}</span><strong>${escapeHtml(faq.question)}</strong>`;
+    button.addEventListener("click",()=>answerQuestion(faq.question));
+    bank.appendChild(button);
+  });
+}
+function updateStats(){
+  document.querySelector("#faqCount").textContent = FAQ_DATA.length;
+  document.querySelector("#categoryCount").textContent = new Set(FAQ_DATA.map(faq=>faq.category)).size;
+  const categories = [...new Set(FAQ_DATA.map(faq=>faq.category))].sort();
+  document.querySelector("#categoryList").innerHTML = categories.map(category=>`<option value="${escapeHtml(category)}"></option>`).join("");
+}
+function saveCustomFAQs(){
+  try{ localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(customFAQs)); }
+  catch(error){ /* The in-memory demo still works if storage is unavailable. */ }
+}
+function refreshFAQData(){
+  rebuildSearchIndex();
+  updateStats();
+  renderFAQBank(document.querySelector("#faqSearch").value);
+  renderCustomFAQs();
+}
+let editingCustomId = null;
+function setAdminStatus(message,type="success"){
+  const box = document.querySelector("#adminStatus");
+  box.textContent = message;
+  box.className = "admin-status show " + type;
+}
+function clearAdminForm(){
+  editingCustomId = null;
+  document.querySelector("#adminForm").reset();
+  document.querySelector("#adminSaveButton").textContent = "＋ Add FAQ";
+  document.querySelector("#adminCancelButton").hidden = true;
+}
+function renderCustomFAQs(){
+  const list = document.querySelector("#customFAQList");
+  if(!customFAQs.length){
+    list.innerHTML = `<div class="empty-state">No locally added FAQs yet.<br>Add one above and ask the chatbot about it immediately.</div>`;
+    return;
+  }
+  list.innerHTML = "";
+  customFAQs.forEach(faq=>{
+    const card = document.createElement("article");
+    card.className = "custom-card";
+    card.innerHTML = `<div class="custom-meta">${escapeHtml(faq.category)} · Local</div><strong>${escapeHtml(faq.question)}</strong><p>${escapeHtml(faq.answer)}</p><div class="mini-actions"><button type="button" data-action="ask">Ask chatbot</button><button type="button" data-action="edit">Edit</button><button type="button" class="danger" data-action="delete">Delete</button></div>`;
+    card.querySelector('[data-action="ask"]').addEventListener("click",()=>answerQuestion(faq.question));
+    card.querySelector('[data-action="edit"]').addEventListener("click",()=>{
+      editingCustomId = faq.id;
+      document.querySelector("#adminCategory").value = faq.category;
+      document.querySelector("#adminQuestion").value = faq.question;
+      document.querySelector("#adminAnswer").value = faq.answer;
+      document.querySelector("#adminKeywords").value = (faq.keywords||[]).join(", ");
+      document.querySelector("#adminSaveButton").textContent = "Save changes";
+      document.querySelector("#adminCancelButton").hidden = false;
+      setAdminStatus("Editing this locally added FAQ. Save changes to update chatbot search immediately.");
+      document.querySelector("#adminCategory").focus();
+    });
+    card.querySelector('[data-action="delete"]').addEventListener("click",()=>{
+      customFAQs = customFAQs.filter(item=>item.id !== faq.id);
+      saveCustomFAQs();
+      if(editingCustomId === faq.id) clearAdminForm();
+      refreshFAQData();
+      setAdminStatus("FAQ deleted. It is no longer searchable in the chatbot.");
+    });
+    list.appendChild(card);
+  });
+}
+document.querySelector("#adminForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  const category = document.querySelector("#adminCategory").value.trim();
+  const question = document.querySelector("#adminQuestion").value.trim();
+  const answer = document.querySelector("#adminAnswer").value.trim();
+  const keywords = document.querySelector("#adminKeywords").value.split(",").map(item=>item.trim()).filter(Boolean);
+  if(!category || !question || !answer){
+    setAdminStatus("Category, question and answer are required.","error");
+    return;
+  }
+  if(editingCustomId){
+    customFAQs = customFAQs.map(faq=>faq.id===editingCustomId ? {...faq,category,question,answer,keywords,custom:true} : faq);
+    setAdminStatus("FAQ updated and immediately searchable in the chatbot.");
+  }else{
+    customFAQs.push({id:`custom-${Date.now()}`,category,question,answer,keywords,custom:true});
+    setAdminStatus("FAQ added and immediately searchable in the chatbot. Try asking it now.");
+  }
+  saveCustomFAQs();
+  clearAdminForm();
+  refreshFAQData();
+});
+document.querySelector("#adminCancelButton").addEventListener("click",()=>{ clearAdminForm(); setAdminStatus("Edit cancelled."); });
+document.querySelector("#resetDataButton").addEventListener("click",()=>{
+  customFAQs = [];
+  saveCustomFAQs();
+  clearAdminForm();
+  refreshFAQData();
+  setAdminStatus("Demo data reset. Locally added FAQs were removed.");
+});
+document.querySelector("#exportButton").addEventListener("click",()=>{
+  const payload = JSON.stringify({exportedFrom:"FAQ Matching with Semantic Similarity",faqs:customFAQs},null,2);
+  const url = URL.createObjectURL(new Blob([payload],{type:"application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "custom-faqs.json";
+  link.click();
+  URL.revokeObjectURL(url);
+  setAdminStatus(`Exported ${customFAQs.length} locally added FAQ(s) as JSON.`);
+});
+document.querySelector("#importButton").addEventListener("click",()=>document.querySelector("#importFile").click());
+document.querySelector("#importFile").addEventListener("change",async event=>{
+  const file = event.target.files[0];
+  if(!file) return;
+  try{
+    const parsed = JSON.parse(await file.text());
+    const items = Array.isArray(parsed) ? parsed : parsed.faqs;
+    if(!Array.isArray(items)) throw new Error("JSON must be an array or an object with a faqs array.");
+    const imported = items.map((item,index)=>{
+      if(!item || !String(item.category||"").trim() || !String(item.question||"").trim() || !String(item.answer||"").trim()){
+        throw new Error(`FAQ ${index+1} is missing category, question or answer.`);
+      }
+      return {id:`custom-import-${Date.now()}-${index}`,category:String(item.category).trim(),question:String(item.question).trim(),answer:String(item.answer).trim(),keywords:Array.isArray(item.keywords)?item.keywords.map(String):[],custom:true};
+    });
+    customFAQs = imported;
+    saveCustomFAQs();
+    clearAdminForm();
+    refreshFAQData();
+    setAdminStatus(`Imported ${imported.length} FAQ(s). They are searchable immediately.`);
+  }catch(error){
+    setAdminStatus("Import failed: " + error.message,"error");
+  }finally{
+    event.target.value = "";
+  }
+});
+renderFAQBank();
+updateStats();
+renderCustomFAQs();
+document.querySelector("#faqSearch").addEventListener("input",event=>renderFAQBank(event.target.value));
+
+const voiceButton = document.querySelector("#voiceButton");
+const voiceStatus = document.querySelector("#voiceStatus");
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let listening = false;
+function setVoiceStatus(message,type=""){
+  voiceStatus.textContent = message;
+  voiceStatus.className = "voice-status show" + (type ? " " + type : "");
+}
+function setListening(value){
+  listening = value;
+  voiceButton.classList.toggle("listening",value);
+  voiceButton.setAttribute("aria-pressed",String(value));
+  voiceButton.textContent = value ? "■ Stop" : "🎙 Voice";
+}
+if(!SpeechRecognition){
+  voiceButton.title = "Voice recognition is not supported in this browser";
+}
+voiceButton.addEventListener("click",()=>{
+  if(!SpeechRecognition){
+    setVoiceStatus("Voice input is not supported in this browser. Please type your question instead.","error");
+    input.focus();
+    return;
+  }
+  if(listening && recognition){ recognition.stop(); return; }
+  recognition = new SpeechRecognition();
+  recognition.lang = "en-PK";
+  recognition.interimResults = true;
+  recognition.continuous = false;
+  recognition.onstart = ()=>{
+    setListening(true);
+    setVoiceStatus("Listening… speak your question now.");
+  };
+  recognition.onresult = event=>{
+    let transcript = "";
+    let finalTranscript = "";
+    for(const result of event.results){
+      transcript += result[0].transcript;
+      if(result.isFinal) finalTranscript += result[0].transcript;
+    }
+    input.value = transcript.trim();
+    if(finalTranscript.trim()){
+      const question = finalTranscript.trim();
+      input.value = "";
+      setVoiceStatus(`Heard: “${question}”`);
+      answerQuestion(question);
+    }
+  };
+  recognition.onerror = event=>{
+    const messages = {
+      "not-allowed":"Microphone permission was blocked. Allow microphone access or type your question.",
+      "no-speech":"No speech was detected. Please try again or type your question.",
+      "audio-capture":"No microphone was found. Please connect one or type your question.",
+      "network":"Voice recognition could not reach its browser service. Typed input still works offline."
+    };
+    setVoiceStatus(messages[event.error] || `Voice input error: ${event.error}. Typed input still works.`,"error");
+  };
+  recognition.onend = ()=>setListening(false);
+  try{ recognition.start(); }
+  catch(error){ setListening(false); setVoiceStatus("Voice input could not start. Please type your question instead.","error"); }
+});
+
+document.querySelectorAll(".tab").forEach(tab=>{
+  tab.addEventListener("click",()=>{
+    document.querySelectorAll(".tab").forEach(item=>item.classList.toggle("active",item===tab));
+    document.querySelectorAll(".tab-page").forEach(page=>page.classList.toggle("active",page.id === "tab-" + tab.dataset.tab));
+  });
+});
+document.querySelector("#chatForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  const value = input.value;
+  if(value.trim()) input.value = "";
+  answerQuestion(value);
+});
+input.addEventListener("keydown",event=>{
+  if(event.key === "Enter" && !event.shiftKey){
+    event.preventDefault();
+    document.querySelector("#chatForm").requestSubmit();
+  }
+});
+document.querySelector("#clearButton").addEventListener("click",()=>{ if(!demoRunning){ input.value=""; resetChat(); input.focus(); }});
+demoButton.addEventListener("click",runDemo);
+
+resetChat();
+// Screenshot/demo states use the real chatbot logic with fixed example inputs.
+const params = new URLSearchParams(location.search);
+const state = params.get("state");
+if(state === "match") answerQuestion("How can I get admission?",{focus:false});
+if(state === "detail"){
+  answerQuestion("I want to submit my tuition payment. What should I do?",{focus:false});
+  document.querySelector('[data-tab="method"]').click();
+}
+if(state === "nomatch") answerQuestion("Who won the cricket match yesterday?",{focus:false});
+if(state === "admin"){
+  if(!customFAQs.some(faq=>faq.question === "Where is the student affairs office?")){
+    customFAQs.push({id:"custom-screenshot-demo",category:"Student Affairs",question:"Where is the student affairs office?",answer:"The student affairs office is beside the main administration block.",keywords:["student support","help desk"],custom:true});
+    saveCustomFAQs();
+    refreshFAQData();
+  }
+  document.querySelector('[data-tab="admin"]').click();
+  setAdminStatus("Example FAQ added. It is immediately searchable in the chatbot.");
+}
+if(params.get("q")) answerQuestion(params.get("q"),{focus:false});
+</script>
+</body>
+</html>
